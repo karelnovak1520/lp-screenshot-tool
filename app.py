@@ -54,6 +54,16 @@ def home_page():
     return render_template("home.html")
 
 
+@app.route("/wl-tools")
+def wl_tools_page():
+    return render_template("wl_tools.html")
+
+
+@app.route("/integration-tools")
+def integration_tools_page():
+    return render_template("integration_tools.html")
+
+
 @app.route("/logo")
 def logo_generator_page():
     return send_file(LOGO_GENERATOR_PATH)
