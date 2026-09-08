@@ -8,8 +8,8 @@
 <a class="nav-link" href="/tool">LP preview tool →</a>
 
 <div id="india-overlay" style="display:none; position:fixed; inset:0; background:rgba(0,0,0,0.6); z-index:1000; align-items:center; justify-content:center;">
-  <div style="background:#fff; border-radius:8px; padding:1.5rem; max-width:420px; box-shadow:0 10px 30px rgba(0,0,0,0.3);">
-    <h2 style="margin-top:0; color:#b91c1c;">⚠️ Indian offer</h2>
+  <div style="background:var(--card); border:1px solid var(--border); border-radius:8px; padding:1.5rem; max-width:420px; box-shadow:0 10px 30px rgba(0,0,0,0.3);">
+    <h2 style="margin-top:0; color:#f87171;">⚠️ Indian offer</h2>
     <p id="india-overlay-text" style="font-size:0.95rem;"></p>
     <p style="font-size:0.9rem;">This offer's tracking link format is completely different from the normal one. Whoever is running this tool needs to pull the link manually from the affiliate account - it will NOT be generated here.</p>
     <button type="button" id="india-overlay-ok" class="primary">Understood</button>
@@ -19,7 +19,7 @@
 <fieldset>
   <legend>Login status</legend>
   <div id="platform-statuses"></div>
-  <p style="font-size: 0.85rem; color: #555;">
+  <p style="font-size: 0.85rem; color: var(--muted);">
     The offer list below refreshes automatically every time you log in.
     Last synced - DAO: <span id="synced-dao">-</span>, 69cash: <span id="synced-69cash">-</span>
     <button type="button" id="refresh-btn" style="margin-left: 0.5rem;">Refresh now</button>
@@ -36,8 +36,8 @@
         </label>
         <button type="button" id="lock-affid-btn">Confirm &amp; lock</button>
       </div>
-      <p id="affid-locked-note" style="display:none; color:#166534; font-weight:600; font-size:0.85rem;">🔒 Locked - click "Unlock" if this needs to change.</p>
-      <p style="font-size:0.8rem; color:#888;">Double-check this is your <strong>affiliate ID</strong>, not an offer ID, before locking it.</p>
+      <p id="affid-locked-note" style="display:none; color:var(--success-text); font-weight:600; font-size:0.85rem;">🔒 Locked - click "Unlock" if this needs to change.</p>
+      <p style="font-size:0.8rem; color:var(--muted);">Double-check this is your <strong>affiliate ID</strong>, not an offer ID, before locking it.</p>
     </fieldset>
 
     <fieldset>
@@ -45,7 +45,7 @@
       <label>Paste any real example link from this tracking platform (with real numbers in it is fine, e.g. <code>https://hubaffillink.eu/?aff_id=22513&amp;offer_id=13923</code>) - the aff_id and offer_id values get replaced automatically for each offer on the next step
         <input type="text" name="template" placeholder="https://hubaffillink.eu/?aff_id=22513&offer_id=13923" required>
       </label>
-      <p style="font-size: 0.8rem; color: #555;">
+      <p style="font-size: 0.8rem; color: var(--muted);">
         Every link automatically gets <code>{{ tracking_link_suffix }}</code> appended - required by the network to pass through the click ID and traffic source. This is fixed and always added, you don't need to type it.
       </p>
     </fieldset>
@@ -67,8 +67,8 @@
       <label>Search by OFID or name (press Enter to add without clicking)
         <input type="text" id="search-input" placeholder="e.g. 16793 or coquetear">
       </label>
-      <div id="search-results" style="max-height: 240px; overflow-y: auto; margin-top: 0.6rem; border: 1px solid #ddd; border-radius: 4px;"></div>
-      <p style="font-size: 0.85rem; color: #555; margin-top: 0.4rem;">
+      <div id="search-results" style="max-height: 240px; overflow-y: auto; margin-top: 0.6rem; border: 1px solid var(--border); border-radius: 4px;"></div>
+      <p style="font-size: 0.85rem; color: var(--muted); margin-top: 0.4rem;">
         Can't find it? It might be brand new - type its exact OFID above and press Enter to look it up live instead.
       </p>
 
@@ -83,7 +83,7 @@
       <button type="button" id="clear-results-btn">Clear results</button>
       <button type="button" id="start-over-btn">Start over</button>
     </div>
-    <div id="link-results" style="background:#fafafa; border:1px solid #ddd; border-radius:6px; padding:1rem; font-size:0.92rem; line-height:1.6; min-height:100px;">(nothing yet)</div>
+    <div id="link-results" style="background:var(--card); border:1px solid var(--border); border-radius:6px; padding:1rem; font-size:0.92rem; line-height:1.6; min-height:100px;">(nothing yet)</div>
     <div style="display:flex; justify-content:flex-end; margin-top:0.4rem;">
       <button type="button" id="copy-results-btn">Copy all</button>
     </div>
@@ -148,10 +148,10 @@ lockAffidBtn.addEventListener("click", () => {
     if (!affIdInput.value.trim()) { alert("Enter an affiliate ID first."); return; }
     affidLocked = true;
     affIdInput.readOnly = true;
-    affIdInput.style.background = "#fef9c3";
-    affIdInput.style.borderColor = "#ca8a04";
+    affIdInput.style.background = "#3d3410";
+    affIdInput.style.borderColor = "#92702a";
     affIdInput.style.fontWeight = "700";
-    affidLegend.style.color = "#b45309";
+    affidLegend.style.color = "#fbbf24";
     affidLegend.textContent = `1. Affiliate ID — LOCKED: ${affIdInput.value.trim()}`;
     lockAffidBtn.textContent = "Unlock";
     affidLockedNote.style.display = "block";
@@ -233,18 +233,18 @@ function renderResults() {
     .slice(0, 50);
 
   if (matches.length === 0) {
-    resultsEl.innerHTML = `<div style="padding:0.5rem; font-size:0.85rem; color:#888;">No matches in the local list.</div>`;
+    resultsEl.innerHTML = `<div style="padding:0.5rem; font-size:0.85rem; color:#a0a0b0;">No matches in the local list.</div>`;
     return;
   }
   resultsEl.innerHTML = matches.map(o => `
-    <div class="search-result" data-ofid="${o.ofid}" style="padding:0.4rem 0.6rem; cursor:pointer; border-bottom:1px solid #eee; font-size:0.85rem;">
+    <div class="search-result" data-ofid="${o.ofid}" style="padding:0.4rem 0.6rem; cursor:pointer; border-bottom:1px solid #33333e; font-size:0.85rem;">
       <strong>${o.ofid}</strong> ${flagPrefix(o)}${escapeHtml(o.title)}
-      ${o.status && o.status !== "active" ? `<span style="color:#b91c1c;"> (${o.status})</span>` : ""}
-      ${isIndia(o) ? `<span style="color:#b91c1c; font-weight:600;"> ⚠️ INDIA</span>` : ""}
+      ${o.status && o.status !== "active" ? `<span style="color:#f87171;"> (${o.status})</span>` : ""}
+      ${isIndia(o) ? `<span style="color:#f87171; font-weight:600;"> ⚠️ INDIA</span>` : ""}
     </div>
   `).join("");
   resultsEl.querySelectorAll(".search-result").forEach(row => {
-    row.onmouseover = () => row.style.background = "#f0f7ff";
+    row.onmouseover = () => row.style.background = "#26262e";
     row.onmouseout = () => row.style.background = "";
     row.onclick = () => {
       const offer = matches.find(o => o.ofid === row.dataset.ofid);
@@ -359,9 +359,9 @@ form.addEventListener("submit", async (e) => {
   const rows = allResults.map(r => {
     const countryTag = r.country ? `${r.flag ? r.flag + " " : ""}${escapeHtml(r.country.toUpperCase())} - ` : "";
     if (r.error) {
-      return `<div style="margin-bottom:1rem; color:#b91c1c;"><strong>${r.offer_id}</strong> - ${countryTag}${escapeHtml(r.title || "")} - ERROR: ${escapeHtml(r.error)}</div>`;
+      return `<div style="margin-bottom:1rem; color:#f87171;"><strong>${r.offer_id}</strong> - ${countryTag}${escapeHtml(r.title || "")} - ERROR: ${escapeHtml(r.error)}</div>`;
     }
-    const cacheTag = r.from_cache ? "" : ` <span style="color:#b45309;">(live lookup, not yet in cache)</span>`;
+    const cacheTag = r.from_cache ? "" : ` <span style="color:#fbbf24;">(live lookup, not yet in cache)</span>`;
     return `<div style="margin-bottom:1rem;">
       <div>${r.offer_id} - ${countryTag}${escapeHtml(r.title)}${cacheTag}</div>
       <a href="${escapeHtml(r.link)}" style="word-break:break-all;">${escapeHtml(r.link)}</a>

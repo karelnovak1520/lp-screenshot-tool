@@ -6,7 +6,7 @@
 <a class="nav-link" href="/">← Home</a>
 <a class="nav-link" href="/links">← Tracking Link tool</a>
 
-<p style="font-size: 0.85rem; color: #555;">DaoOfLeads only for now - builds the onboarding document sent to a brand-new affiliate (tracking links + postback/caps/fraud/billing/test-link boilerplate).</p>
+<p style="font-size: 0.85rem; color: var(--muted);">DaoOfLeads only for now - builds the onboarding document sent to a brand-new affiliate (tracking links + postback/caps/fraud/billing/test-link boilerplate).</p>
 
 <fieldset>
   <legend>Login status</legend>
@@ -23,7 +23,7 @@
         </label>
         <button type="button" id="lock-affid-btn">Confirm &amp; lock</button>
       </div>
-      <p id="affid-locked-note" style="display:none; color:#166534; font-weight:600; font-size:0.85rem;">🔒 Locked - click "Unlock" if this needs to change.</p>
+      <p id="affid-locked-note" style="display:none; color:var(--success-text); font-weight:600; font-size:0.85rem;">🔒 Locked - click "Unlock" if this needs to change.</p>
     </fieldset>
 
     <button type="button" class="primary" id="step1-next-btn">Next →</button>
@@ -33,14 +33,14 @@
     <a class="nav-link" href="#" id="step2-back-btn">← Back</a>
     <fieldset>
       <legend>2. Postback</legend>
-      <label>Postback for this affiliate <span style="color:#888; font-weight:400;">(differs per affiliate - fills in section 2 of the document)</span>
+      <label>Postback for this affiliate <span style="color:var(--muted); font-weight:400;">(differs per affiliate - fills in section 2 of the document)</span>
         <textarea name="postback" id="postback-input" rows="2" required style="width:100%; box-sizing:border-box; padding:0.4rem; font-family:inherit;" placeholder="e.g. the postback URL/value set up for this affiliate, or &quot;NOT SET YET&quot;"></textarea>
       </label>
     </fieldset>
 
     <fieldset>
       <legend>3. Fraud-report email</legend>
-      <label>Where DaoOfLeads sends this affiliate's fraud reports <span style="color:#888; font-weight:400;">(also differs per affiliate)</span>
+      <label>Where DaoOfLeads sends this affiliate's fraud reports <span style="color:var(--muted); font-weight:400;">(also differs per affiliate)</span>
         <input type="email" name="fraud_email" id="fraud-email-input" required placeholder="e.g. someone@example.com">
       </label>
     </fieldset>
@@ -68,13 +68,13 @@
 
     <button type="submit" class="primary" id="run-btn">Generate document</button>
 
-    <div id="doc-errors" style="display:none; background:#fef2f2; border:1px solid #ef4444; color:#7f1d1d; padding:0.6rem 0.9rem; border-radius:6px; margin-top:0.8rem; font-size:0.85rem;"></div>
+    <div id="doc-errors" style="display:none; background:var(--danger-bg); border:1px solid #ef4444; color:var(--danger-text); padding:0.6rem 0.9rem; border-radius:6px; margin-top:0.8rem; font-size:0.85rem;"></div>
 
     <h3>Document</h3>
     <div style="display:flex; gap:0.5rem; margin-bottom:0.4rem;">
       <button type="button" id="clear-results-btn">Clear</button>
     </div>
-    <div id="doc-results" style="background:#fafafa; border:1px solid #ddd; border-radius:6px; padding:1rem; font-size:0.92rem; line-height:1.5; white-space:pre-wrap; min-height:100px;">(nothing yet)</div>
+    <div id="doc-results" style="background:var(--card); border:1px solid var(--border); border-radius:6px; padding:1rem; font-size:0.92rem; line-height:1.5; white-space:pre-wrap; min-height:100px;">(nothing yet)</div>
     <div style="display:flex; justify-content:flex-end; margin-top:0.4rem;">
       <button type="button" id="copy-results-btn">Copy all</button>
     </div>
@@ -111,10 +111,10 @@ lockAffidBtn.addEventListener("click", () => {
     if (!affIdInput.value.trim()) { alert("Enter an affiliate ID first."); return; }
     affidLocked = true;
     affIdInput.readOnly = true;
-    affIdInput.style.background = "#fef9c3";
-    affIdInput.style.borderColor = "#ca8a04";
+    affIdInput.style.background = "#3d3410";
+    affIdInput.style.borderColor = "#92702a";
     affIdInput.style.fontWeight = "700";
-    affidLegend.style.color = "#b45309";
+    affidLegend.style.color = "#fbbf24";
     affidLegend.textContent = `1. Affiliate ID — LOCKED: ${affIdInput.value.trim()}`;
     lockAffidBtn.textContent = "Unlock";
     affidLockedNote.style.display = "block";

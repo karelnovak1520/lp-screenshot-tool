@@ -7,8 +7,8 @@
 <a class="nav-link" href="/links">Tracking Link tool →</a>
 
 <div id="wrong-platform-overlay" style="display:none; position:fixed; inset:0; background:rgba(0,0,0,0.6); z-index:1000; align-items:center; justify-content:center;">
-  <div style="background:#fff; border-radius:8px; padding:1.5rem; max-width:420px; box-shadow:0 10px 30px rgba(0,0,0,0.3);">
-    <h2 style="margin-top:0; color:#b91c1c;">⚠️ Wrong platform?</h2>
+  <div style="background:var(--card); border:1px solid var(--border); border-radius:8px; padding:1.5rem; max-width:420px; box-shadow:0 10px 30px rgba(0,0,0,0.3);">
+    <h2 style="margin-top:0; color:#f87171;">⚠️ Wrong platform?</h2>
     <p id="wrong-platform-overlay-text" style="font-size:0.95rem;"></p>
     <p style="font-size:0.9rem;">Each platform is a separate admin account with its own offers - this one probably belongs to a different platform than the one selected. Pick the right one from the Platform dropdown and try again.</p>
     <button type="button" id="wrong-platform-overlay-ok" class="primary">Understood</button>
@@ -84,7 +84,7 @@
     </details>
   </fieldset>
 
-  <div id="pre-run-login" style="margin: 1rem 0; padding: 0.8rem; background:#eff6ff; border:1px solid #bfdbfe; border-radius:6px;">
+  <div id="pre-run-login" style="margin: 1rem 0; padding: 0.8rem; background:var(--info-bg); border:1px solid var(--info-border); border-radius:6px;">
     <div style="font-weight:600; margin-bottom:0.4rem;">Log in before you run</div>
     <div id="pre-run-login-status">-</div>
   </div>
@@ -248,7 +248,7 @@ form.addEventListener("submit", async (e) => {
     if (payload.result) {
       const r = payload.result;
       const dryRunNote = r.dry_run
-        ? `<div style="color:#b91c1c; font-weight:600; margin-bottom:0.4rem;">DRY-RUN - nothing was saved to the admin</div>`
+        ? `<div style="color:#f87171; font-weight:600; margin-bottom:0.4rem;">DRY-RUN - nothing was saved to the admin</div>`
         : "";
       summaryEl.innerHTML = `<div class="summary-box">
         ${dryRunNote}
