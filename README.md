@@ -104,6 +104,16 @@ Logging in *inside* a run's own browser window (visible only when
 the automation doing its work, not a login flow. Always use the "Log in" /
 "Log in again" button for that.
 
+**Automatic log-out after a headless dry-run.** A run with both **Dry-run**
+and **Headless** ticked (CLI: `--dry-run --headless`) logs out of the platform
+as soon as it finishes - even if it failed: it asks the admin to sign the
+session out (`ADMIN_LOGOUT_PATH` in `config.py`, assumed from the sign-in URL
+and not verified against the real admin) and deletes
+`storage_state_<platform>.json`, so the saved cookies no longer work. The log
+line says whether the server-side sign-out was confirmed; the local file is
+deleted either way. Every other kind of run keeps the login as before. Log in
+again before the next run.
+
 ## What the tool can do
 
 - **LP preview tool** (`/tool`) - for a given offer ID (+ optional niche,

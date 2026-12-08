@@ -42,6 +42,7 @@ Usage:
 from __future__ import annotations
 
 import argparse
+import json
 import re
 import sys
 import time
@@ -49,8 +50,10 @@ import uuid
 from pathlib import Path
 
 from playwright.sync_api import Locator, Page, sync_playwright
+from playwright.sync_api import TimeoutError as PlaywrightTimeoutError
 
 from config import (
+    ADMIN_LOGOUT_PATH,
     AGE_GATE_BUTTON_TEXTS,
     DEFAULT_AFID,
     DEFAULT_PLATFORM,
@@ -467,9 +470,102 @@ def fill_inline_form(row: Locator, prefix: str, *, title: str | None = None, pre
         row.locator(f'[name="{prefix}[status]"]').select_option(status)
 
 
+def _describe_unconfirmed_save(admin_page: Page, requests_seen: list, responses: list, waited_s: float) -> str:
+    """Builds the error text for a save the admin never confirmed. A bare
+    "Timeout 10000ms exceeded" can't tell apart a slow server, a server-side
+    validation error, and a changed confirmation wording - this records what
+    the admin actually answered (HTTP status + the full reply saved to a
+    file next to a screenshot of the admin page) so the real cause is
+    visible the first time it happens instead of needing a repro."""
+    parts = [f'Save was not confirmed - no "Successfully ..." message within {waited_s:.0f}s.']
+    stamp = uuid.uuid4().hex[:8]
+    if responses:
+        resp = responses[-1]
+        try:
+            body = resp.text()
+        except Exception:
+            body = ""
+        try:
+            SCREENSHOTS_DIR.mkdir(exist_ok=True)
+            body_path = SCREENSHOTS_DIR / f"save-failed-{stamp}.response.txt"
+            body_path.write_text(body, encoding="utf-8")
+            body_note = f", full reply saved to {body_path}"
+        except Exception:
+            body_note = ""
+        cancelled = False
+        try:
+            data = json.loads(body)
+            # The datagrid answers a form that failed its server-side
+            # validation exactly like a clicked "Cancel": it redraws the row
+            # unchanged, tags the reply with this key, and shows no message.
+            cancelled = "_datagrid_inline_edit_cancel" in data
+            body = " ".join(str(v) for v in (data.get("snippets") or {}).values()) or body
+        except Exception:
+            pass
+        text = re.sub(r"\s+", " ", re.sub(r"<[^>]+>", " ", body)).strip()
+        hints = re.findall(
+            r".{0,80}(?:error|invalid|required|too large|exceed|not allowed|denied|failed|must ).{0,120}",
+            text, re.IGNORECASE,
+        )[:3]
+        parts.append(
+            f"The admin answered HTTP {resp.status}{body_note}."
+            + (
+                " It treated the save as a CANCEL and sent the row back unchanged - its server-side validation "
+                "rejected the form without showing any message (most often the uploaded file: size or type)."
+                if cancelled else ""
+            )
+            + (f" Error-like text in the reply: {hints}" if hints else "")
+        )
+    elif requests_seen:
+        parts.append(f"The save request was sent but the admin gave no answer within {waited_s:.0f}s (slow or hanging server).")
+    else:
+        parts.append("The browser never sent a save request - client-side validation or JS probably blocked it.")
+    try:
+        visible = [
+            t.strip() for t in admin_page.locator(
+                ".alert, .flash, [class*=flash], [class*=error], .has-error, .invalid-feedback, .toast"
+            ).all_inner_texts() if t.strip()
+        ]
+        if visible:
+            parts.append(f"Messages visible on the page: {visible}")
+        SCREENSHOTS_DIR.mkdir(exist_ok=True)
+        shot = SCREENSHOTS_DIR / f"save-failed-{stamp}.png"
+        admin_page.screenshot(path=str(shot))
+        parts.append(f"Screenshot of the admin page: {shot}")
+    except Exception:
+        pass
+    return " ".join(parts)
+
+
 def submit_inline_form(admin_page: Page, row: Locator, prefix: str) -> None:
-    row.locator(f'[name="{prefix}[submit]"]').click()
-    admin_page.wait_for_selector(f"text=/{SUCCESS_TEXT_RE.pattern}/i", timeout=10000)
+    requests_seen: list = []
+    responses: list = []
+
+    def is_save_call(url: str, method: str) -> bool:
+        return method == "POST" and "/landing" in url
+
+    def on_request(req):
+        if is_save_call(req.url, req.method):
+            requests_seen.append(req)
+
+    def on_response(resp):
+        if is_save_call(resp.url, resp.request.method):
+            responses.append(resp)
+
+    admin_page.on("request", on_request)
+    admin_page.on("response", on_response)
+    started = time.monotonic()
+    try:
+        row.locator(f'[name="{prefix}[submit]"]').click()
+        try:
+            admin_page.wait_for_selector(f"text=/{SUCCESS_TEXT_RE.pattern}/i", timeout=10000)
+        except PlaywrightTimeoutError:
+            raise RuntimeError(
+                _describe_unconfirmed_save(admin_page, requests_seen, responses, time.monotonic() - started)
+            ) from None
+    finally:
+        admin_page.remove_listener("request", on_request)
+        admin_page.remove_listener("response", on_response)
     # The success flash can render before the grid's AJAX reload/redraw of
     # the row list actually finishes. Without waiting for that to settle,
     # immediately opening the NEXT row's inline add/edit form risks
@@ -486,6 +582,28 @@ def submit_inline_form(admin_page: Page, row: Locator, prefix: str) -> None:
 
 def _strip_www(url: str) -> str:
     return url.rstrip("/").replace("://www.", "://", 1)
+
+
+def safe_delete_screenshot(path: Path, log=print) -> None:
+    """Deletes a temporary screenshot after it's been uploaded, tolerating
+    Windows' transient "file in use by another process" error (WinError 32)
+    - most likely antivirus real-time scanning grabbing a brief lock on a
+    freshly-written .png, never seen on macOS. Retries a few times with a
+    short delay since the lock is expected to clear quickly, but a cleanup
+    failure must NEVER propagate: this runs from a `finally` block, and an
+    exception raised there isn't caught by the surrounding per-LP
+    `except Exception` (that only guards the `try` body) - it would escape
+    run_tool() entirely and abort every remaining LP in the batch, even
+    though the actual admin write for this one already succeeded."""
+    for attempt in range(5):
+        try:
+            path.unlink(missing_ok=True)
+            return
+        except OSError:
+            if attempt == 4:
+                log(f"  (couldn't delete temp screenshot {path} - leaving it behind, harmless)")
+                return
+            time.sleep(0.3)
 
 
 def row_matches_expected(row: dict, expected_title: str, expected_preview_url: str) -> bool:
@@ -516,7 +634,7 @@ def row_is_untouchable(status: str) -> bool:
     return "paus" in status or "delet" in status
 
 
-def run_tool(
+def _run_tool(
     *,
     platform: str,
     offer_id: str,
@@ -695,7 +813,7 @@ def run_tool(
                 failed.append(lp_number)
             finally:
                 if screenshot_path and not dry_run:
-                    screenshot_path.unlink(missing_ok=True)
+                    safe_delete_screenshot(screenshot_path, log=log)
 
         if only_lp is None:
             for lp_number, row in rows_by_lp.items():
@@ -739,6 +857,52 @@ def run_tool(
         "skipped": skipped,
         "failed": failed,
     }
+
+
+def end_session(platform: str, log=print) -> None:
+    """Logs out of `platform` and forgets the login: asks the admin to sign
+    the saved session out on the server (so a copy of the cookie file stops
+    working too), then deletes the local storage-state file. The file is
+    deleted even if the server-side sign-out fails or can't be confirmed -
+    the log line says which of the two happened. Never raises."""
+    if platform not in PLATFORMS:
+        return
+    state_path = storage_state_path(platform)
+    if not state_path.exists():
+        return
+    server_note = "server-side sign-out failed"
+    try:
+        with sync_playwright() as p:
+            api = p.request.new_context(storage_state=str(state_path))
+            try:
+                resp = api.get(PLATFORMS[platform]["admin_base"] + ADMIN_LOGOUT_PATH, timeout=15000)
+                if "/sign/in" in resp.url or "/account/login" in resp.url:
+                    server_note = "signed out on the server"
+                else:
+                    server_note = f"server-side sign-out NOT confirmed (HTTP {resp.status}, ended at {resp.url})"
+            finally:
+                api.dispose()
+    except Exception as exc:
+        first_line = (str(exc).splitlines() or [type(exc).__name__])[0]
+        server_note = f"server-side sign-out failed ({first_line})"
+    try:
+        state_path.unlink(missing_ok=True)
+        local_note = "saved login session deleted"
+    except OSError as exc:
+        local_note = f"COULD NOT delete the saved login session ({exc})"
+    log(f"Logged out of {PLATFORMS[platform]['label']}: {server_note}; {local_note} - log in again before the next run.")
+
+
+def run_tool(**kwargs) -> dict:
+    """Public entry point (CLI and web app): runs _run_tool(), and after a
+    dry-run in headless mode - a run meant to leave nothing behind - logs
+    out of the platform straight away (see end_session), even if the run
+    itself failed. Any other run keeps the login as before."""
+    try:
+        return _run_tool(**kwargs)
+    finally:
+        if kwargs.get("dry_run") and kwargs.get("headless"):
+            end_session(kwargs.get("platform", ""), log=kwargs.get("log", print))
 
 
 def main() -> None:

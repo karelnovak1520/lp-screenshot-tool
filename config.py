@@ -24,6 +24,12 @@ PLATFORMS: dict[str, dict[str, str]] = {
 }
 DEFAULT_PLATFORM = "daoofleads"
 
+# Where the admin signs a user out - assumed from the sign-in path
+# (/en/admin/sign/in) and NOT verified against the real admin. Only used by
+# lp_tool.end_session(); if it's wrong, the saved local session is still
+# deleted, but the server-side session just stays valid until it expires.
+ADMIN_LOGOUT_PATH = "/en/admin/sign/out"
+
 DEFAULT_AFID = "2792"
 # Some LP templates position the registration card as an absolute overlay
 # on top of the hero photo rather than side-by-side with it (e.g.
